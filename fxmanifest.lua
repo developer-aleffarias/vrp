@@ -20,6 +20,8 @@ files {
 	"lib/Proxy.lua",
 	"lib/Tools.lua",
 	"web-side/*",
+	"web-side/races.css",
+	"web-side/races.js",
 	"loading/*",
 }
 loadscreen "loading/darkside.html"                            
