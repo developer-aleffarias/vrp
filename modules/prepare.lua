@@ -19,7 +19,7 @@ vRP.prepare("mirtin/insertBanned","INSERT IGNORE INTO mirtin_bans(user_id,motivo
 vRP.prepare("mirtin/addToken","INSERT IGNORE INTO mirtin_bans_hwid(id,token) VALUES(@user_id,@token)")
 vRP.prepare("mirtin/select_hwid", "SELECT * FROM mirtin_bans_hwid mhb LEFT JOIN mirtin_bans mh ON (mh.user_id = mhb.id) WHERE mhb.token = @token AND hwid = '1'")
 vRP.prepare("mirtin/removeBanned", "DELETE FROM mirtin_bans WHERE user_id = @user_id")
-vRP.prepare("mirtin/createBanDB",[[ CREATE TABLE IF NOT EXISTS `mirtin_bans` ( `user_id` int(11) NOT NULL, `motivo` text NOT NULL, `banimento` tinytext NOT NULL, `desbanimento` tinytext NOT NULL, `time` int(11) NOT NULL, `hwid` int(11) NOT NULL, PRIMARY KEY (`user_id`) USING BTREE ) ENGINE=InnoDB DEFAULT CHARSET=latin1; ]])
+vRP.prepare("mirtin/createBanDB",[[ CREATE TABLE IF NOT EXISTS `mirtin_bans` ( `user_id` int(11) NOT NULL, `motivo` text NOT NULL, `banimento` tinytext NOT NULL, `desbanimento` tinytext NOT NULL, `time` int(11) NOT NULL, `hwid` int(11) NOT NULL, PRIMARY KEY (`user_id`) USING BTREE, KEY `idx_mirtin_bans_time` (`time`), KEY `idx_mirtin_bans_hwid` (`hwid`) ) ENGINE=InnoDB DEFAULT CHARSET=latin1; ]])
 vRP.prepare("mirtin/createBanDBHWID",[[ CREATE TABLE IF NOT EXISTS `mirtin_bans_hwid` ( `token` varchar(120) NOT NULL, `id` int(11) NOT NULL, PRIMARY KEY (`token`), KEY `id` (`id`) ) ENGINE=InnoDB DEFAULT CHARSET=latin1; ]])
 vRP.prepare("getUserId", "SELECT user_id FROM vrp_user_ids WHERE identifier = @identifier")
 
@@ -81,3 +81,50 @@ vRP.prepare("vRP/update_garagem","UPDATE vrp_users_infos SET garagem = @garagem 
 -- FICHA CRIMINAL
 vRP.prepare("vRP/add_criminal","UPDATE vrp_user_identities SET criminal = @criminal WHERE user_id = @user_id")
 vRP.prepare("vRP/add_multa","UPDATE vrp_user_identities SET multas = @multas WHERE user_id = @user_id")
+
+-- INDEXES PARA OTIMIZAÇÃO DE CONSULTAS
+-- Indexes for columns used in WHERE, JOIN, and ORDER BY clauses
+
+-- vrp_user_ids
+vRP.prepare("vRP/idx_user_ids_identifier", "CREATE INDEX IF NOT EXISTS idx_user_ids_identifier ON vrp_user_ids(identifier)")
+vRP.prepare("vRP/idx_user_ids_user_id", "CREATE INDEX IF NOT EXISTS idx_user_ids_user_id ON vrp_user_ids(user_id)")
+
+-- vrp_user_data
+vRP.prepare("vRP/idx_user_data_userid_dkey", "CREATE INDEX IF NOT EXISTS idx_user_data_userid_dkey ON vrp_user_data(user_id, dkey)")
+
+-- vrp_srv_data
+vRP.prepare("vRP/idx_srv_data_dkey", "CREATE INDEX IF NOT EXISTS idx_srv_data_dkey ON vrp_srv_data(dkey)")
+
+-- vrp_users_infos
+vRP.prepare("vRP/idx_users_infos_user_id", "CREATE INDEX IF NOT EXISTS idx_users_infos_user_id ON vrp_users_infos(user_id)")
+
+-- vrp_user_identities
+vRP.prepare("vRP/idx_user_identities_user_id", "CREATE INDEX IF NOT EXISTS idx_user_identities_user_id ON vrp_user_identities(user_id)")
+vRP.prepare("vRP/idx_user_identities_telefone", "CREATE INDEX IF NOT EXISTS idx_user_identities_telefone ON vrp_user_identities(telefone)")
+vRP.prepare("vRP/idx_user_identities_registro", "CREATE INDEX IF NOT EXISTS idx_user_identities_registro ON vrp_user_identities(registro)")
+
+-- vrp_user_veiculos
+vRP.prepare("vRP/idx_user_veiculos_userid_veiculo", "CREATE INDEX IF NOT EXISTS idx_user_veiculos_userid_veiculo ON vrp_user_veiculos(user_id, veiculo)")
+vRP.prepare("vRP/idx_user_veiculos_veiculo", "CREATE INDEX IF NOT EXISTS idx_user_veiculos_veiculo ON vrp_user_veiculos(veiculo)")
+vRP.prepare("vRP/idx_user_veiculos_placa", "CREATE INDEX IF NOT EXISTS idx_user_veiculos_placa ON vrp_user_veiculos(placa)")
+
+-- mirtin_bans
+vRP.prepare("vRP/idx_mirtin_bans_time", "CREATE INDEX IF NOT EXISTS idx_mirtin_bans_time ON mirtin_bans(time)")
+vRP.prepare("vRP/idx_mirtin_bans_hwid", "CREATE INDEX IF NOT EXISTS idx_mirtin_bans_hwid ON mirtin_bans(hwid)")
+
+-- Executar criação de indexes na inicialização
+CreateThread(function()
+	vRP.execute("vRP/idx_user_ids_identifier", {})
+	vRP.execute("vRP/idx_user_ids_user_id", {})
+	vRP.execute("vRP/idx_user_data_userid_dkey", {})
+	vRP.execute("vRP/idx_srv_data_dkey", {})
+	vRP.execute("vRP/idx_users_infos_user_id", {})
+	vRP.execute("vRP/idx_user_identities_user_id", {})
+	vRP.execute("vRP/idx_user_identities_telefone", {})
+	vRP.execute("vRP/idx_user_identities_registro", {})
+	vRP.execute("vRP/idx_user_veiculos_userid_veiculo", {})
+	vRP.execute("vRP/idx_user_veiculos_veiculo", {})
+	vRP.execute("vRP/idx_user_veiculos_placa", {})
+	vRP.execute("vRP/idx_mirtin_bans_time", {})
+	vRP.execute("vRP/idx_mirtin_bans_hwid", {})
+end)
